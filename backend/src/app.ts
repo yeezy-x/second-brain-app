@@ -5,6 +5,8 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import aiRoutes from "./modules/ai/ai.routes";
 import { aiRateLimiter } from "./middlewares/rateLimiter";
+import type { Request } from "express";
+import { ApiResponse } from "./utils/ApiResponse";
 
 import { logger } from "./core/logger";
 import { errorMiddleware } from "./middlewares/error.middleware";
@@ -18,8 +20,9 @@ import shareRoutes from "./modules/share/share.routes";
 import adminRoutes from "./modules/admin/admin.routes";
 import { env } from "./config/env";
 
-const app = express();
+morgan.token("request-id",(req)=>(req as Request).id ?? "-")
 
+const app = express();
 app.set("trust proxy", 1);
 
 app.use(
@@ -31,12 +34,21 @@ app.use(
 app.use(
   cors({
     origin: env.FRONTEND_ORIGIN,
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS","PATCH"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-request-id"],
+    exposedHeaders: ["x-request-id"],
     credentials: true,
   })
 );
-app.use(requestId);
+
+app.use(
+  morgan(":request-id :remote-addr :method :url :status :res[content-length] - :response-time ms", {
+    stream: {
+      write: (message) => logger.info(message.trim()),
+    },
+  })
+);
+
 app.use(cookieParser());
 app.use(express.json({ limit: "10kb" }));
 if (process.env.NODE_ENV !== "test") {
@@ -51,10 +63,13 @@ app.use(
 );
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "OK",
-    uptime: process.uptime(),
-  });
+  res.json(
+    new ApiResponse(
+      { status: "OK", uptime: process.uptime() },
+      "OK",
+      req.id
+    )
+  );
 });
 
 app.use("/api/v1/auth", authRateLimiter, authRoutes);
@@ -69,6 +84,8 @@ app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: "Route not found",
+    requestId: req.id,
+    code: "NOT_FOUND",
   });
 });
 

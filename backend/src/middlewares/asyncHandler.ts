@@ -1,9 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 
-export const asyncHandler =(fn: Function) =>(req: Request, res: Response, next: NextFunction) => {
-    try {
-      Promise.resolve(fn(req, res, next)).catch(next);
-    } catch (err) {
-      next(err);
-    }
+type AsyncRequestHandler = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => void | Promise<void>;
+
+export const asyncHandler = (fn: AsyncRequestHandler) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
   };
+};

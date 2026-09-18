@@ -3,8 +3,7 @@ import { streamText } from "ai";
 import { ApiError } from "../../utils/ApiError";
 import { env } from "../../config/env";
 import { generatePrefill, getLanguageModel } from "../../services/ai/client";
-import {
-  RAG_CHAT_SYSTEM_PROMPT,
+import { RAG_CHAT_SYSTEM_PROMPT,
   buildRagContextBlock,
   type RagContextItem,
 } from "../../services/ai/prompts";
@@ -22,14 +21,11 @@ export async function prefillFromUrlService(data: PrefillDTO) {
   if (!env.AI_ENABLED) {
     throw new ApiError(503, "AI features are disabled");
   }
-
   const url = data.url.trim();
   const result = await generatePrefill(url);
-
   if (!result) {
     throw new ApiError(503, "AI is unavailable");
   }
-
   return result;
 }
 

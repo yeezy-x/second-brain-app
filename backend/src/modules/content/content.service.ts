@@ -13,8 +13,7 @@ import { env } from "../../config/env";
 import { generateEmbedding } from "../../services/ai/client";
 import { toVectorLiteral } from "../../utils/vector";
 
-const hash = (obj: unknown) =>
-  crypto.createHash("md5").update(JSON.stringify(obj)).digest("hex");
+const hash = (obj: unknown) => crypto.createHash("md5").update(JSON.stringify(obj)).digest("hex");
 
 const getContentVersion = async (userId: string): Promise<string> => {
   try {
@@ -155,10 +154,7 @@ export const createContentService = async (
   userId: string,
   data: CreateContentDTO
 ) => {
-  const url =
-    typeof data.url === "string" && data.url.trim() !== ""
-      ? data.url.trim()
-      : undefined;
+  const url = typeof data.url === "string" && data.url.trim() !== "" ? data.url.trim() : undefined;
   const tags = data.tags || [];
 
   try {

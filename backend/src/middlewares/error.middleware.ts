@@ -27,6 +27,7 @@ export const errorMiddleware = (
     return res.status(err.statusCode).json({
       ...baseResponse,
       message: err.message,
+      ...(err.code && { code: err.code }),
       ...(env.NODE_ENV === "development" && { stack: err.stack }),
     });
   }
@@ -47,6 +48,7 @@ export const errorMiddleware = (
     ...baseLog,
     stack: err.stack,
   });
+  
   return res.status(500).json({
     ...baseResponse,
     message: "Internal Server Error",

@@ -27,16 +27,16 @@ const shareIdSchema = z.object({
   shareId: z.string().min(1),
 });
 
-export const listUsers = asyncHandler(async (_req: Request, res: Response) => {
+export const listUsers = asyncHandler(async (req: Request, res: Response) => {
   const users = await listUsersService();
-  res.status(200).json(new ApiResponse(users, "Users fetched"));
+  res.status(200).json(new ApiResponse(users, "Users fetched", req.id));
 });
 
 export const getUserContent = asyncHandler(
   async (req: Request, res: Response) => {
     const { userId } = validate(userIdSchema, req.params);
     const content = await getUserContentService(userId);
-    res.status(200).json(new ApiResponse(content, "Content fetched"));
+    res.status(200).json(new ApiResponse(content, "Content fetched", req.id));
   }
 );
 
@@ -44,20 +44,20 @@ export const deleteContent = asyncHandler(
   async (req: Request, res: Response) => {
     const { id } = validate(contentIdSchema, req.params);
     const result = await adminDeleteContentService(id);
-    res.status(200).json(new ApiResponse(result, "Content deleted"));
+    res.status(200).json(new ApiResponse(result, "Content deleted", req.id));
   }
 );
 
 export const deleteTag = asyncHandler(async (req: Request, res: Response) => {
   const { id } = validate(tagIdSchema, req.params);
   const result = await adminDeleteTagService(id);
-  res.status(200).json(new ApiResponse(result, "Tag deleted"));
+  res.status(200).json(new ApiResponse(result, "Tag deleted", req.id));
 });
 
 export const disableShare = asyncHandler(
   async (req: Request, res: Response) => {
     const { shareId } = validate(shareIdSchema, req.params);
     const share = await adminDisableShareService(shareId);
-    res.status(200).json(new ApiResponse(share, "Share disabled"));
+    res.status(200).json(new ApiResponse(share, "Share disabled", req.id));
   }
 );

@@ -3,7 +3,6 @@ import { connectDB } from './config/db';
 import { env } from './config/env';
 import { logger } from './core/logger';
 
-
 let server: any;
 const startServer = async () => {
   try {
@@ -33,13 +32,13 @@ process.on("uncaughtException",(err: any) =>{
 process.on("SIGINT",shutdown);
 process.on("SIGTERM",shutdown);
 
-function shutdown() {
+function shutdown(exitCode=0) {
   if (server) {
     server.close(() => {
       logger.info("💤 Server closed");
-      process.exit(1);
+      process.exit(exitCode);
     });
   } else {
-    process.exit(1);
+    process.exit(exitCode);
   }
 }

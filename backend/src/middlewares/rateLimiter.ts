@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { redis } from "../config/redis";
 import { ApiError } from "../utils/ApiError";
+import { logger } from "../core/logger";
 
 type Options = {
   window: number; 
@@ -25,14 +26,16 @@ export const createUserRateLimiter = (options: Options) => {
       }
       if (count > options.limit) {
         return next(
-          new ApiError(429, "Too many requests, please try again later")
+          new ApiError(429, "Too many requests, please try again later","TOO_MANY_REQUESTS")
         );
       }
-      return next();
-    } catch {
-      return next();
+    } catch (err) {
+      logger.error({ err }, "Rate limiter Redis error");
+      return next(
+        new ApiError(503, "Service temporarily unavailable", "SERVICE_UNAVAILABLE")
+      );
     }
-  };
+  }
 };
 
 export const createRateLimiter = (options: Options) => {
@@ -45,12 +48,15 @@ export const createRateLimiter = (options: Options) => {
       }
       if (count > options.limit) {
         return next(
-          new ApiError(429, "Too many requests, please try again later")
+          new ApiError(429, "Too many requests, please try again later","TOO_MANY_REQUESTS")
         );
       }
       return next();
     } catch (err) {
-      return next();
+      logger.error({ err }, "Rate limiter Redis error");
+      return next(
+        new ApiError(503, "Service temporarily unavailable", "SERVICE_UNAVAILABLE")
+      );
     }
   };
 };

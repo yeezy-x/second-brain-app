@@ -9,7 +9,6 @@ import {
 } from "./content.service";
 import { ApiResponse } from "../../utils/ApiResponse";
 import { CreateContentDTO, ContentGetQuery, ContentUpdateDTO, ContentIdDTO } from "./content.types";
-import { contentIdSchema } from "./content.validation";
 
 export const createContent = asyncHandler(
   async (req: Request, res: Response) => {

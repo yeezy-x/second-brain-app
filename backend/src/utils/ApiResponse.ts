@@ -2,12 +2,12 @@ export class ApiResponse<T> {
   success: boolean;
   data: T;
   message?: string;
-  meta?: any;
+  requestId?:string
 
-  constructor(data: T, message?: string, meta?: any) {
+  constructor(data: T, message?: string, requestId?: any) {
     this.success = true;
     this.data = data;
     this.message = message;
-    this.meta = meta;
+    this.requestId = this.requestId;
   }
 }

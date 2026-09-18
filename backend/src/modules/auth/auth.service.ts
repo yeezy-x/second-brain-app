@@ -121,7 +121,9 @@ export const logoutService = async (userId: string) => {
   }
 };
 
-/** Resolve user id from access or refresh token without requiring a valid access JWT. */
+/**what is this function doing? */
+/**it is resolving the user id from the access or refresh token without requiring a valid access JWT. */
+/**it is used to logout the user by clearing the refresh token from the database. */
 export const resolveLogoutUserId = async (
   accessToken?: string,
   refreshToken?: string
@@ -134,6 +136,7 @@ export const resolveLogoutUserId = async (
       if (decoded?.id) return decoded.id;
     } catch {
       // fall through to refresh
+      return null;
     }
   }
 

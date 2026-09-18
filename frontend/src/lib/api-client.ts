@@ -76,16 +76,7 @@ apiClient.interceptors.response.use(
     const original = error.config as RetriableConfig | undefined;
     const status = error.response?.status;
 
-    if (
-      !original ||
-      status !== 401 ||
-      original._retry ||
-      original._skipAuthRefresh ||
-      original.url?.includes("/auth/refresh-token") ||
-      original.url?.includes("/auth/login") ||
-      original.url?.includes("/auth/signup") ||
-      original.url?.includes("/auth/logout")
-    ) {
+    if (!original || status !== 401 || original._retry || original._skipAuthRefresh || original.url?.includes("/auth/refresh-token") || original.url?.includes("/auth/login") || original.url?.includes("/auth/signup") || original.url?.includes("/auth/logout")) {
       return Promise.reject(error);
     }
 

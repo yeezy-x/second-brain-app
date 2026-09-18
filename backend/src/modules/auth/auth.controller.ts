@@ -33,7 +33,7 @@ export const signup = asyncHandler(async (req: Request, res: Response) => {
     password
   );
   setAuthCookies(res, { accessToken, refreshToken });
-  res.status(201).json(new ApiResponse(user, "User created"));
+  res.status(201).json(new ApiResponse(user, "User created", req.id));
 });
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
@@ -43,7 +43,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
     password
   );
   setAuthCookies(res, { accessToken, refreshToken });
-  res.status(200).json(new ApiResponse(user, "Login successful"));
+  res.status(200).json(new ApiResponse(user, "Login successful", req.id));
 });
 
 export const refreshToken = asyncHandler(async (req: Request, res: Response) => {
@@ -56,7 +56,7 @@ export const refreshToken = asyncHandler(async (req: Request, res: Response) => 
     accessToken: result.accessToken,
     refreshToken: result.refreshToken,
   });
-  res.status(200).json(new ApiResponse(result.user, "Token refreshed"));
+  res.status(200).json(new ApiResponse(result.user, "Token refreshed", req.id));
 });
 
 export const logout = asyncHandler(async (req: Request, res: Response) => {
@@ -74,11 +74,11 @@ export const logout = asyncHandler(async (req: Request, res: Response) => {
     await logoutService(userId);
   }
   clearAuthCookies(res);
-  res.status(200).json(new ApiResponse(null, "Logged out"));
+  res.status(200).json(new ApiResponse(null, "Logged out", req.id));
 });
 
 export const me = asyncHandler(async (req: Request, res: Response) => {
   const userId = requireUser(req);
   const user = await meService(userId);
-  res.status(200).json(new ApiResponse(user, "OK"));
+  res.status(200).json(new ApiResponse(user, "OK", req.id));
 });
