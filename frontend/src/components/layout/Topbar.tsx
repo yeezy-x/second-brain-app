@@ -64,10 +64,9 @@ export function Topbar({ onOpenSidebar, onCreate, onShare }: TopbarProps) {
     try {
       await logout.mutateAsync();
       toast.success("Logged out");
-    } catch {
-      toast.message("Logged out locally");
-    } finally {
       navigate("/login", { replace: true });
+    } catch {
+      toast.error("Could not log out. Please try again.");
     }
   };
 

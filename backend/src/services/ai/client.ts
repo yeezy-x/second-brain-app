@@ -1,8 +1,8 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { embed, generateObject, streamText } from "ai";
+import { embed, generateObject } from "ai";
 import { z } from "zod";
 import { env } from "../../config/env";
-import { PREFILL_SYSTEM_PROMPT, SUMMARY_SYSTEM_PROMPT, buildPrefillUserPrompt, buildSummaryUserPrompt } from "./prompts";
+import { SUMMARY_SYSTEM_PROMPT, buildSummaryUserPrompt } from "./prompts";
 
 const enrichmentSchema = z.object({
   summary: z.string().max(500),
@@ -10,15 +10,7 @@ const enrichmentSchema = z.object({
   keyPoints: z.array(z.string().max(200)).max(5),
 });
 
-const prefillSchema = z.object({
-  title: z.string().max(200),
-  description: z.string().max(300),
-  suggestedTags: z.array(z.string().max(30)).max(10),
-});
-
 export type EnrichmentResult = z.infer<typeof enrichmentSchema>;
-export type PrefillResult = z.infer<typeof prefillSchema>;
-
 
 export type SummaryInput = {
   title?: string;
@@ -26,7 +18,7 @@ export type SummaryInput = {
   url?: string;
 };
 
-function isAiAvailable(): boolean {
+export function isAiAvailable(): boolean {
   return env.AI_ENABLED && env.GOOGLE_GENERATIVE_AI_API_KEY.length > 0;
 }
 
@@ -62,22 +54,6 @@ export async function generateSummary(
 
   return object;
 }
-
-export async function generatePrefill(url: string): Promise<PrefillResult | null> {
-  if (!isAiAvailable()) return null;
-  const { object } = await generateObject({
-    model: getChatModel(),
-    schema: prefillSchema,
-    system: PREFILL_SYSTEM_PROMPT,
-    prompt: buildPrefillUserPrompt(url),
-  });
-  return {
-    title: object.title.trim(),
-    description: object.description.trim(),
-    suggestedTags: object.suggestedTags.map((t) => t.trim().toLowerCase()).filter(Boolean),
-  };
-}
-
 
 export async function generateEmbedding(
   text: string,

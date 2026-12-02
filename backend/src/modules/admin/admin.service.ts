@@ -1,24 +1,13 @@
 import { ApiError } from "../../utils/ApiError";
-import { prisma } from "../../config/db";
 import { redis } from "../../config/redis";
 import { logger } from "../../core/logger";
 import { getContentByUserId } from "../content/content.service";
+import * as adminRepository from "./admin.repository";
 
-export const listUsersService = async () => {
-  const users = await prisma.user.findMany({
-    select: {
-      id: true,
-      email: true,
-      role: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  return users;
-};
+export const listUsersService = adminRepository.listUsers;
 
 export const getUserContentService = async (userId: string) => {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await adminRepository.findUserById(userId);
   if (!user) {
     throw new ApiError(404, "User not found");
   }
@@ -26,11 +15,11 @@ export const getUserContentService = async (userId: string) => {
 };
 
 export const adminDeleteContentService = async (id: string) => {
-  const content = await prisma.content.findUnique({ where: { id } });
+  const content = await adminRepository.findContentById(id);
   if (!content) {
     throw new ApiError(404, "Content not found");
   }
-  await prisma.content.delete({ where: { id } });
+  await adminRepository.deleteContentById(id);
   try {
     await redis.incr(`version:${content.userId}`);
     await redis.expire(`version:${content.userId}`, 3600);
@@ -41,11 +30,11 @@ export const adminDeleteContentService = async (id: string) => {
 };
 
 export const adminDeleteTagService = async (id: string) => {
-  const tag = await prisma.tag.findUnique({ where: { id } });
+  const tag = await adminRepository.findTagById(id);
   if (!tag) {
     throw new ApiError(404, "Tag not found");
   }
-  await prisma.tag.delete({ where: { id } });
+  await adminRepository.deleteTagById(id);
   try {
     await redis.del(`tags:${tag.userId}`);
   } catch {
@@ -58,17 +47,14 @@ export const adminDeleteTagService = async (id: string) => {
 };
 
 export const adminDisableShareService = async (shareId: string) => {
-  const share = await prisma.share.findFirst({ where: { shareId } });
+  const share = await adminRepository.findShareByShareId(shareId);
   if (!share) {
     throw new ApiError(404, "Share not found");
   }
   if (!share.isActive) {
     return { ...share, _id: share.id };
   }
-  const updated = await prisma.share.update({
-    where: { id: share.id },
-    data: { isActive: false },
-  });
+  const updated = await adminRepository.markShareInactive(share.id);
   try {
     await redis.del(`share:${shareId}`);
   } catch {

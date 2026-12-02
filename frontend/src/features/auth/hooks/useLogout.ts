@@ -8,9 +8,7 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: () => authApi.logout(),
-    // Even if the server-side logout fails (e.g., expired session), the
-    // client should still drop credentials and reset cached server data.
-    onSettled: () => {
+    onSuccess: () => {
       clearAuth();
       queryClient.clear();
     },

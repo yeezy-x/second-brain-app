@@ -32,8 +32,7 @@ export const listUsers = asyncHandler(async (req: Request, res: Response) => {
   res.status(200).json(new ApiResponse(users, "Users fetched", req.id));
 });
 
-export const getUserContent = asyncHandler(
-  async (req: Request, res: Response) => {
+export const getUserContent = asyncHandler(async (req: Request, res: Response) => {
     const { userId } = validate(userIdSchema, req.params);
     const content = await getUserContentService(userId);
     res.status(200).json(new ApiResponse(content, "Content fetched", req.id));

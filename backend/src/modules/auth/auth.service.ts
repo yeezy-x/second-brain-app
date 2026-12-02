@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import bcrypt from "bcrypt";
 import { ApiError } from "../../utils/ApiError";
 import {
@@ -5,7 +6,8 @@ import {
   findUserByEmail,
   findUserById,
   updateUserRefreshToken,
-} from "../user/user.repository";
+  replaceUserRefreshToken,
+} from "./auth.repository";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
@@ -33,10 +35,22 @@ const toAuthUser = (user: {
   role: user.role,
 });
 
-export const signUpService = async (
-  email: string,
-  password: string
-): Promise<AuthResult> => {
+const digestRefreshToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+
+function getRefreshUserId(token: string): string | null {
+  try {
+    const payload = jwt.verify(token, env.JWT_REFRESH_SECRET);
+    if (typeof payload === "object" && typeof payload.id === "string") {
+      return payload.id;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export const signUpService = async (email: string,password: string): Promise<AuthResult> => {
   const existingUser = await findUserByEmail(email);
   if (existingUser) {
     throw new ApiError(400, "User already exists");
@@ -48,8 +62,7 @@ export const signUpService = async (
   });
   const accessToken = generateAccessToken(user.id, user.role);
   const refreshToken = generateRefreshToken(user.id, user.role);
-  const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
-  await updateUserRefreshToken(user.id, hashedRefreshToken);
+  await updateUserRefreshToken(user.id, digestRefreshToken(refreshToken));
   return {
     user: toAuthUser(user),
     accessToken,
@@ -57,10 +70,7 @@ export const signUpService = async (
   };
 };
 
-export const loginService = async (
-  email: string,
-  password: string
-): Promise<AuthResult> => {
+export const loginService = async (email: string,password: string): Promise<AuthResult> => {
   const user = await findUserByEmail(email);
   if (!user) {
     throw new ApiError(400, "Invalid email or password");
@@ -71,8 +81,7 @@ export const loginService = async (
   }
   const accessToken = generateAccessToken(user.id, user.role);
   const refreshToken = generateRefreshToken(user.id, user.role);
-  const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
-  await updateUserRefreshToken(user.id, hashedRefreshToken);
+  await updateUserRefreshToken(user.id, digestRefreshToken(refreshToken));
   return {
     user: toAuthUser(user),
     accessToken,
@@ -80,82 +89,39 @@ export const loginService = async (
   };
 };
 
-export const refreshTokenService = async (
-  token: string
-): Promise<AuthResult> => {
+export const refreshTokenService = async (token: string): Promise<AuthResult> => {
   if (!token) {
     throw new ApiError(401, "No refresh token");
   }
-  let decoded: { id: string; role?: Role };
-  try {
-    decoded = jwt.verify(token, env.JWT_REFRESH_SECRET) as {
-      id: string;
-      role?: Role;
-    };
-  } catch {
+  const userId = getRefreshUserId(token);
+  if (!userId) {
     throw new ApiError(401, "Invalid refresh token");
   }
-  const user = await findUserById(decoded.id);
-  if (!user || !user.refreshToken) {
-    throw new ApiError(401, "User not found");
-  }
-  const isMatch = await bcrypt.compare(token, user.refreshToken);
-  if (!isMatch) {
-    throw new ApiError(401, "Invalid refresh token");
-  }
-  const newAccessToken = generateAccessToken(user.id, user.role);
-  const newRefreshToken = generateRefreshToken(user.id, user.role);
-  const hashedNewRefreshToken = await bcrypt.hash(newRefreshToken, 10);
-  await updateUserRefreshToken(user.id, hashedNewRefreshToken);
-  return {
-    user: toAuthUser(user),
-    accessToken: newAccessToken,
-    refreshToken: newRefreshToken,
-  };
-};
 
-export const logoutService = async (userId: string) => {
   const user = await findUserById(userId);
-  if (user) {
-    await updateUserRefreshToken(userId, null);
+  if (!user) {
+    throw new ApiError(401, "Invalid refresh token");
   }
+
+  const accessToken = generateAccessToken(user.id, user.role);
+  const refreshToken = generateRefreshToken(user.id, user.role);
+  const { count } = await replaceUserRefreshToken(
+    user.id,
+    digestRefreshToken(token),
+    digestRefreshToken(refreshToken),
+  );
+  if (count === 0) {
+    throw new ApiError(401, "Invalid refresh token");
+  }
+
+  return { user: toAuthUser(user), accessToken, refreshToken };
 };
 
-/**what is this function doing? */
-/**it is resolving the user id from the access or refresh token without requiring a valid access JWT. */
-/**it is used to logout the user by clearing the refresh token from the database. */
-export const resolveLogoutUserId = async (
-  accessToken?: string,
-  refreshToken?: string
-): Promise<string | null> => {
-  if (accessToken) {
-    try {
-      const decoded = jwt.verify(accessToken, env.JWT_ACCESS_SECRET) as {
-        id: string;
-      };
-      if (decoded?.id) return decoded.id;
-    } catch {
-      // fall through to refresh
-      return null;
-    }
+export const logoutService = async (token: string) => {
+  const userId = getRefreshUserId(token);
+  if (userId) {
+    await replaceUserRefreshToken(userId, digestRefreshToken(token), null);
   }
-
-  if (refreshToken) {
-    try {
-      const decoded = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as {
-        id: string;
-      };
-      if (!decoded?.id) return null;
-      const user = await findUserById(decoded.id);
-      if (!user?.refreshToken) return decoded.id;
-      const isMatch = await bcrypt.compare(refreshToken, user.refreshToken);
-      return isMatch ? user.id : decoded.id;
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
 };
 
 export const meService = async (userId: string): Promise<AuthUser> => {

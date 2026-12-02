@@ -483,39 +483,39 @@ export const getContentByUserId = async (userId: string) => {
 
 export const updateContentService = async (userId: string, id: string, data: ContentUpdateDTO) => {
     const updatedContent = await prisma.$transaction(async (tx) => {
-    const content = await tx.content.findUnique({
-      where: { id, userId },
-      include: { tags: { include: { tag: true } } },
-    });
-    if (!content) {
-      throw new ApiError(404, "Content not found");
-    }
-    const existingTagNames = new Set(content.tags.map((t) => t.tag.name));
-    const newTagNames = data.tags?.filter((tag) => !existingTagNames.has(tag)) ?? [];
-    const tagDocs = await Promise.all(
-      newTagNames.map((tag) =>
-        tx.tag.upsert({
-          where: { name_userId: { name: tag.toLowerCase(), userId } },
-          create: { name: tag.toLowerCase(), userId },
-          update: {},
-        })
-      ) ?? []
-    );
-    const updatedContent = await tx.content.update({
-      where: { id, userId },
-      data: {
-        title: data.title,
-        description: data.description,
-        url: data.url,
-        tags: {
-          create: tagDocs.map((t) => ({ tagId: t.id })),
+      const content = await tx.content.findUnique({
+        where: { id, userId },
+        include: { tags: { include: { tag: true } } },
+      });
+      if (!content) {
+        throw new ApiError(404, "Content not found");
+      }
+      const existingTagNames = new Set(content.tags.map((t) => t.tag.name));
+      const newTagNames = data.tags?.filter((tag) => !existingTagNames.has(tag)) ?? [];
+      const tagDocs = await Promise.all(
+        newTagNames.map((tag) =>
+          tx.tag.upsert({
+            where: { name_userId: { name: tag.toLowerCase(), userId } },
+            create: { name: tag.toLowerCase(), userId },
+            update: {},
+          })
+        ) ?? []
+      );
+      const updatedContent = await tx.content.update({
+        where: { id, userId },
+        data: {
+          title: data.title,
+          description: data.description,
+          url: data.url,
+          tags: {
+            create: tagDocs.map((t) => ({ tagId: t.id })),
+          },
         },
-      },
-      include: {
-        tags: { include: { tag: true } },
-      },
+        include: {
+          tags: { include: { tag: true } },
+        },
+      });
+      return updatedContent;
     });
-    return updatedContent;
-  });
   return mapContent(updatedContent);
 };

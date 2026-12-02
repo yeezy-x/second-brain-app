@@ -26,7 +26,8 @@ type RetriableConfig = InternalAxiosRequestConfig & {
 type Resolver = () => void;
 type Rejector = (err: unknown) => void;
 
-let isRefreshing = false;
+let activeRefresh: Promise<void> | undefined;
+let loggingOut = false;
 let pendingQueue: { resolve: Resolver; reject: Rejector }[] = [];
 
 function flushQueue(error: unknown): void {
@@ -76,11 +77,11 @@ apiClient.interceptors.response.use(
     const original = error.config as RetriableConfig | undefined;
     const status = error.response?.status;
 
-    if (!original || status !== 401 || original._retry || original._skipAuthRefresh || original.url?.includes("/auth/refresh-token") || original.url?.includes("/auth/login") || original.url?.includes("/auth/signup") || original.url?.includes("/auth/logout")) {
+    if (loggingOut || !original || status !== 401 || original._retry || original._skipAuthRefresh || original.url?.includes("/auth/refresh-token") || original.url?.includes("/auth/login") || original.url?.includes("/auth/signup") || original.url?.includes("/auth/logout")) {
       return Promise.reject(error);
     }
 
-    if (isRefreshing) {
+    if (activeRefresh) {
       return new Promise((resolve, reject) => {
         pendingQueue.push({
           resolve: () => {
@@ -93,10 +94,10 @@ apiClient.interceptors.response.use(
     }
 
     original._retry = true;
-    isRefreshing = true;
+    activeRefresh = performRefresh();
 
     try {
-      await performRefresh();
+      await activeRefresh;
       flushQueue(null);
       return apiClient(original);
     } catch (refreshError) {
@@ -104,7 +105,7 @@ apiClient.interceptors.response.use(
       useAuthStore.getState().clearAuth();
       return Promise.reject(refreshError);
     } finally {
-      isRefreshing = false;
+      activeRefresh = undefined;
     }
   }
 );
@@ -134,3 +135,13 @@ export const http = {
     config?: AxiosRequestConfig
   ): Promise<T> => unwrap<T>(apiClient.patch<ApiSuccess<T>>(url, body, config)),
 };
+
+export async function endSession(): Promise<null> {
+  loggingOut = true;
+  try {
+    await activeRefresh?.catch(() => undefined);
+    return await http.post<null>("/auth/logout");
+  } finally {
+    loggingOut = false;
+  }
+}

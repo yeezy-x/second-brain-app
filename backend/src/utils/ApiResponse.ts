@@ -4,10 +4,10 @@ export class ApiResponse<T> {
   message?: string;
   requestId?:string
 
-  constructor(data: T, message?: string, requestId?: any) {
+  constructor(data: T, message?: string, requestId?: string) {
     this.success = true;
     this.data = data;
     this.message = message;
-    this.requestId = this.requestId;
+    this.requestId = requestId;
   }
 }

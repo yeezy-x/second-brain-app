@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from "express";
+import type { Request, Response, NextFunction } from "express";
 
 type AsyncRequestHandler = (
   req: Request,
@@ -6,8 +6,5 @@ type AsyncRequestHandler = (
   next: NextFunction
 ) => void | Promise<void>;
 
-export const asyncHandler = (fn: AsyncRequestHandler) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
-  };
-};
+// Express 5 handles thrown errors and rejected promises from this handler.
+export const asyncHandler = (fn: AsyncRequestHandler) => fn;

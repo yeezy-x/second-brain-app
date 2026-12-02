@@ -1,4 +1,4 @@
-import { http } from "@/lib/api-client";
+import { endSession, http } from "@/lib/api-client";
 import type {
   AuthUser,
   LoginRequest,
@@ -13,7 +13,7 @@ export const authApi = {
   login: (body: LoginRequest): Promise<AuthUser> =>
     http.post<AuthUser, LoginRequest>("/auth/login", body),
 
-  logout: (): Promise<null> => http.post<null>("/auth/logout"),
+  logout: endSession,
 
   me: (): Promise<AuthUser> => http.get<AuthUser>("/auth/me"),
 };

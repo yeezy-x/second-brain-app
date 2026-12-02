@@ -18,3 +18,13 @@ export const updateUserRefreshToken = (id: string, refreshToken: string | null) 
     data: { refreshToken },
   });
 };
+
+export const replaceUserRefreshToken = (
+  id: string,
+  currentDigest: string,
+  nextDigest: string | null,
+) =>
+  prisma.user.updateMany({
+    where: { id, refreshToken: currentDigest },
+    data: { refreshToken: nextDigest },
+  });

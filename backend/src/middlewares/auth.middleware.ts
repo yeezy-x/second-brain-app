@@ -1,7 +1,8 @@
-import { Request, Response, NextFunction } from "express";
+import type { Request } from "express";
 import { verifyAccessToken } from "../utils/jwt";
 import { ApiError } from "../utils/ApiError";
 import { ACCESS_COOKIE } from "../utils/cookies";
+import { asyncHandler } from "./asyncHandler";
 
 function extractAccessToken(req: Request): string | null {
   const fromCookie = req.cookies?.[ACCESS_COOKIE];
@@ -15,23 +16,23 @@ function extractAccessToken(req: Request): string | null {
   return null;
 }
 
-export const authMiddleware = (
-  req: Request,
-  _res: Response,
-  next: NextFunction
-) => {
+export const authMiddleware = asyncHandler((req, _res, next) => {
   const token = extractAccessToken(req);
   if (!token) {
-    return next(new ApiError(401, "Unauthorized"));
+    throw new ApiError(401, "Unauthorized");
   }
+
+  let decoded: ReturnType<typeof verifyAccessToken>;
   try {
-    const decoded = verifyAccessToken(token);
-    if (!decoded?.id || !decoded?.role) {
-      return next(new ApiError(401, "Invalid token payload"));
-    }
-    req.user = { id: decoded.id, role: decoded.role };
-    next();
+    decoded = verifyAccessToken(token);
   } catch {
-    return next(new ApiError(401, "Invalid or expired token"));
+    throw new ApiError(401, "Invalid or expired token");
   }
-};
+
+  if (!decoded?.id || !decoded?.role) {
+    throw new ApiError(401, "Invalid token payload");
+  }
+
+  req.user = { id: decoded.id, role: decoded.role };
+  next();
+});

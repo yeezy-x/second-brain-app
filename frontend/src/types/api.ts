@@ -7,7 +7,7 @@ export type ApiSuccess<T> = {
   success: true;
   data: T;
   message?: string;
-  meta?: unknown;
+  requestId?: string;
 };
 
 export type ApiErrorBody = {

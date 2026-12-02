@@ -2,12 +2,14 @@ import type { Response } from "express";
 import { streamText } from "ai";
 import { ApiError } from "../../utils/ApiError";
 import { env } from "../../config/env";
-import { generatePrefill, getLanguageModel } from "../../services/ai/client";
-import { RAG_CHAT_SYSTEM_PROMPT,
+import { getLanguageModel } from "../../services/ai/client";
+import { generatePrefill } from "./ai.prefill";
+import {
+  RAG_CHAT_SYSTEM_PROMPT,
   buildRagContextBlock,
   type RagContextItem,
-} from "../../services/ai/prompts";
-import { retrieveRelevantContent } from "../../services/ai/rag";
+} from "./ai.prompts";
+import { retrieveRelevantContent } from "./ai.rag";
 import type { ChatDTO, PrefillDTO } from "./ai.validation";
 
 export type ChatSource = {

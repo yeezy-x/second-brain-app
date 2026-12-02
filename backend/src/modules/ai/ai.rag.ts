@@ -1,5 +1,5 @@
 import { prisma } from "../../config/db";
-import { generateEmbedding } from "./client";
+import { generateEmbedding } from "../../services/ai/client";
 import { toVectorLiteral } from "../../utils/vector";
 
 export type RetrievedChunk = {

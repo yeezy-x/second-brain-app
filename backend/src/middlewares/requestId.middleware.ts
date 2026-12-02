@@ -1,10 +1,11 @@
-import { Request, Response, NextFunction } from "express";
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
+import { asyncHandler } from "./asyncHandler";
 
-export const requestId = (req: Request,res: Response,next: NextFunction) => {
-  const existingId = req.headers["x-request-id"] as string | undefined;
-  const id = existingId || randomUUID();
-  req.id = id;
-  res.setHeader("x-request-id", id);
+const validId = /^[A-Za-z0-9._:-]{1,128}$/;
+
+export const requestId = asyncHandler((req, res, next) => {
+  const incoming = req.get("x-request-id");
+  req.id = incoming && validId.test(incoming) ? incoming : randomUUID();
+  res.setHeader("x-request-id", req.id);
   next();
-};
+});
